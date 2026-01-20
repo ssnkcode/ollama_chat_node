@@ -1,0 +1,1377 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SSNKcode AI Terminal</title>
+    <style>
+        /* TODO EL CSS ANTERIOR PERMANECE IGUAL */
+        /* Solo añado estos estilos para el botón de voz */
+        
+        .voice-button {
+            background: var(--button-bg);
+            color: var(--button-text);
+            border: 1px solid var(--border-color);
+            border-radius: 0;
+            padding: 10px 15px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            min-width: 60px;
+        }
+        
+        .voice-button:hover {
+            background: var(--button-hover);
+            color: var(--bg-color);
+            box-shadow: 0 0 10px var(--primary-color);
+        }
+        
+        .voice-button.recording {
+            background: #cc0000;
+            color: #ffffff;
+            animation: pulse 1.5s infinite;
+        }
+        
+        .voice-button.recording:hover {
+            background: #ff3333;
+        }
+        
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(204, 0, 0, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(204, 0, 0, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(204, 0, 0, 0); }
+        }
+        
+        /* Mantener el CSS original que ya tienes */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        :root {
+            --primary-color: #00ff00;
+            --secondary-color: #00cc00;
+            --accent-color: #009900;
+            --bg-color: #000000;
+            --container-bg: rgba(10, 15, 10, 0.95);
+            --chat-bg: rgba(0, 5, 0, 0.95);
+            --text-color: #00ff00;
+            --border-color: #00ff00;
+            --hover-color: #003300;
+            --input-bg: rgba(0, 0, 0, 0.8);
+            --button-bg: #003300;
+            --button-hover: #00ff00;
+            --button-text: #00ff00;
+            --shadow-color: rgba(0, 255, 0, 0.3);
+            --error-color: #ff3333;
+            --success-color: #00ff00;
+            --status-bg: rgba(0, 10, 0, 0.9);
+            --model-bg: rgba(0, 20, 0, 0.7);
+            --scrollbar-thumb: #00ff00;
+            --scrollbar-track: #001100;
+            --pre-bg: rgba(0, 20, 0, 0.9);
+            --code-bg: rgba(0, 30, 0, 0.8);
+            --dropdown-bg: rgba(0, 10, 0, 0.95);
+        }
+        
+        .light-mode {
+            --primary-color: #0066cc;
+            --secondary-color: #004d99;
+            --accent-color: #003366;
+            --bg-color: #f5f5f5;
+            --container-bg: rgba(255, 255, 255, 0.95);
+            --chat-bg: rgba(245, 245, 245, 0.95);
+            --text-color: #333333;
+            --border-color: #0066cc;
+            --hover-color: #e6f2ff;
+            --input-bg: rgba(255, 255, 255, 0.9);
+            --button-bg: #0066cc;
+            --button-hover: #004d99;
+            --button-text: #ffffff;
+            --shadow-color: rgba(0, 102, 204, 0.2);
+            --error-color: #cc0000;
+            --success-color: #009900;
+            --status-bg: rgba(240, 248, 255, 0.9);
+            --model-bg: rgba(230, 242, 255, 0.7);
+            --scrollbar-thumb: #0066cc;
+            --scrollbar-track: #e6e6e6;
+            --pre-bg: #f8f9fa;
+            --code-bg: #e9ecef;
+            --dropdown-bg: rgba(255, 255, 255, 0.98);
+        }
+        
+        body {
+            font-family: 'Courier New', monospace;
+            background: var(--bg-color);
+            min-height: 100vh;
+            padding: 20px;
+            color: var(--text-color);
+            overflow-x: hidden;
+            transition: all 0.3s ease;
+        }
+        
+        body:not(.light-mode)::before {
+            content: "";
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(
+                rgba(0, 255, 0, 0.03) 50%,
+                rgba(0, 0, 0, 0.03) 50%
+            );
+            background-size: 100% 4px;
+            z-index: 9999;
+            pointer-events: none;
+            opacity: 0.3;
+        }
+        
+        .glow {
+            text-shadow: 0 0 10px var(--primary-color), 
+                         0 0 20px var(--primary-color), 
+                         0 0 30px var(--primary-color);
+        }
+        
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: var(--container-bg);
+            border-radius: 0;
+            box-shadow: 0 0 30px var(--shadow-color);
+            overflow: hidden;
+            border: 1px solid var(--border-color);
+            position: relative;
+            transition: all 0.3s ease;
+        }
+        
+        body:not(.light-mode) .container::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: repeating-linear-gradient(
+                0deg,
+                rgba(0, 255, 0, 0.03) 0px,
+                rgba(0, 255, 0, 0.03) 1px,
+                transparent 1px,
+                transparent 2px
+            );
+            pointer-events: none;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, 
+                color-mix(in srgb, var(--primary-color) 10%, transparent 90%) 0%, 
+                color-mix(in srgb, var(--primary-color) 20%, transparent 80%) 100%);
+            color: var(--text-color);
+            padding: 20px;
+            text-align: center;
+            border-bottom: 2px solid var(--border-color);
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+        
+        .header::before {
+            content: ">";
+            position: absolute;
+            left: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--primary-color);
+            font-size: 20px;
+            animation: blink 1s infinite;
+        }
+        
+        @keyframes blink {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0; }
+        }
+        
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 8px;
+            color: var(--primary-color);
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            transition: color 0.3s ease;
+        }
+        
+        .header p {
+            opacity: 0.8;
+            font-size: 14px;
+            color: var(--secondary-color);
+            font-family: 'Courier New', monospace;
+            transition: color 0.3s ease;
+        }
+        
+        .logo {
+            font-size: 12px;
+            color: var(--primary-color);
+            font-weight: bold;
+            letter-spacing: 3px;
+            margin-top: 10px;
+            text-transform: uppercase;
+            transition: color 0.3s ease;
+        }
+        
+        .theme-toggle {
+            position: absolute;
+            right: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: transparent;
+            border: 1px solid var(--border-color);
+            color: var(--primary-color);
+            padding: 8px 15px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .theme-toggle:hover {
+            background: var(--primary-color);
+            color: var(--bg-color);
+        }
+        
+        .controls {
+            background: color-mix(in srgb, var(--primary-color) 5%, transparent 95%);
+            padding: 15px 20px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            flex-wrap: wrap;
+            transition: all 0.3s ease;
+        }
+        
+        .model-selector {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex: 1;
+        }
+        
+        .model-selector label {
+            color: var(--secondary-color);
+            font-size: 14px;
+            white-space: nowrap;
+            transition: color 0.3s ease;
+        }
+        
+        .model-input-group {
+            display: flex;
+            gap: 10px;
+            flex: 1;
+        }
+        
+        #model-input {
+            flex: 1;
+            padding: 10px 15px;
+            background: var(--input-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 0;
+            font-size: 14px;
+            font-family: 'Courier New', monospace;
+            color: var(--text-color);
+            outline: none;
+            transition: all 0.3s ease;
+        }
+        
+        #model-input::placeholder {
+            color: color-mix(in srgb, var(--primary-color) 40%, transparent 60%);
+        }
+        
+        #load-model-btn {
+            padding: 10px 20px;
+            background: var(--button-bg);
+            color: var(--button-text);
+            border: 1px solid var(--border-color);
+            border-radius: 0;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        #load-model-btn:hover {
+            background: var(--button-hover);
+            color: var(--bg-color);
+            box-shadow: 0 0 10px var(--primary-color);
+        }
+        
+        #load-model-btn:disabled {
+            background: color-mix(in srgb, var(--primary-color) 20%, transparent 80%);
+            color: color-mix(in srgb, var(--primary-color) 40%, transparent 60%);
+            cursor: not-allowed;
+            border-color: color-mix(in srgb, var(--primary-color) 40%, transparent 60%);
+        }
+        
+        .model-status {
+            font-size: 12px;
+            color: var(--secondary-color);
+            padding: 5px 10px;
+            background: var(--model-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 0;
+            min-width: 120px;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+        
+        .model-list {
+            position: relative;
+        }
+        
+        #model-list-btn {
+            padding: 10px 15px;
+            background: color-mix(in srgb, var(--primary-color) 5%, transparent 95%);
+            color: var(--primary-color);
+            border: 1px solid var(--border-color);
+            font-family: 'Courier New', monospace;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+        
+        .dropdown-content {
+            display: none;
+            position: absolute;
+            top: 100%;
+            left: 0;
+            background: var(--dropdown-bg);
+            border: 1px solid var(--border-color);
+            border-top: none;
+            min-width: 200px;
+            max-height: 300px;
+            overflow-y: auto;
+            z-index: 100;
+            transition: all 0.3s ease;
+        }
+        
+        .dropdown-content.show {
+            display: block;
+        }
+        
+        .model-item {
+            padding: 10px 15px;
+            color: var(--text-color);
+            cursor: pointer;
+            border-bottom: 1px solid color-mix(in srgb, var(--primary-color) 20%, transparent 80%);
+            font-size: 12px;
+            transition: all 0.2s;
+        }
+        
+        .model-item:hover {
+            background: var(--hover-color);
+            color: var(--text-color);
+        }
+        
+        .model-item.active {
+            background: color-mix(in srgb, var(--primary-color) 10%, transparent 90%);
+            color: var(--primary-color);
+            border-left: 3px solid var(--primary-color);
+        }
+        
+        .chat-container {
+            height: 500px;
+            overflow-y: auto;
+            padding: 20px;
+            background: var(--chat-bg);
+            scrollbar-width: thin;
+            scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+            transition: all 0.3s ease;
+        }
+        
+        .chat-container::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        .chat-container::-webkit-scrollbar-track {
+            background: var(--scrollbar-track);
+            border-radius: 0;
+        }
+        
+        .chat-container::-webkit-scrollbar-thumb {
+            background: var(--scrollbar-thumb);
+            border-radius: 0;
+        }
+        
+        .message {
+            margin-bottom: 20px;
+            display: flex;
+            flex-direction: column;
+            animation: typewriter 0.5s steps(40, end);
+        }
+        
+        @keyframes typewriter {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        .user-message .content {
+            background: color-mix(in srgb, var(--primary-color) 15%, transparent 85%);
+            color: var(--text-color);
+            align-self: flex-end;
+            border: 1px solid var(--border-color);
+            font-family: 'Courier New', monospace;
+        }
+        
+        .bot-message .content {
+            background: color-mix(in srgb, var(--primary-color) 5%, transparent 95%);
+            border: 1px solid var(--secondary-color);
+            align-self: flex-start;
+            color: var(--text-color);
+            font-family: 'Courier New', monospace;
+        }
+        
+        .content {
+            max-width: 85%;
+            padding: 15px 20px;
+            border-radius: 0;
+            line-height: 1.6;
+            font-size: 14px;
+            position: relative;
+            transition: all 0.3s ease;
+        }
+        
+        .content::before {
+            content: ">";
+            position: absolute;
+            left: 5px;
+            top: 15px;
+            color: var(--primary-color);
+            animation: blink 1s infinite;
+        }
+        
+        .user-message .content::before {
+            content: "$";
+            color: var(--secondary-color);
+        }
+        
+        .sender {
+            font-size: 11px;
+            font-weight: bold;
+            margin-bottom: 5px;
+            color: var(--secondary-color);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-family: 'Courier New', monospace;
+            transition: color 0.3s ease;
+        }
+        
+        .user-message .sender {
+            color: var(--primary-color);
+            text-align: right;
+        }
+        
+        .bot-message .sender {
+            color: var(--accent-color);
+        }
+        
+        .input-area {
+            padding: 20px;
+            border-top: 1px solid var(--border-color);
+            background: color-mix(in srgb, var(--primary-color) 3%, transparent 97%);
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            transition: all 0.3s ease;
+        }
+        
+        .prompt {
+            color: var(--primary-color);
+            font-size: 16px;
+            font-weight: bold;
+            transition: color 0.3s ease;
+        }
+        
+        #message-input {
+            flex: 1;
+            padding: 15px;
+            background: var(--input-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 0;
+            font-size: 14px;
+            font-family: 'Courier New', monospace;
+            outline: none;
+            color: var(--text-color);
+            letter-spacing: 1px;
+            transition: all 0.3s ease;
+        }
+        
+        #message-input:focus {
+            box-shadow: 0 0 15px color-mix(in srgb, var(--primary-color) 30%, transparent 70%);
+        }
+        
+        #message-input::placeholder {
+            color: color-mix(in srgb, var(--primary-color) 40%, transparent 60%);
+            font-style: italic;
+        }
+        
+        #send-button {
+            background: var(--button-bg);
+            color: var(--button-text);
+            border: 1px solid var(--border-color);
+            border-radius: 0;
+            padding: 0 30px;
+            font-size: 14px;
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            height: 50px;
+            min-width: 100px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+        
+        #send-button:hover {
+            background: var(--button-hover);
+            color: var(--bg-color);
+            box-shadow: 0 0 20px var(--primary-color);
+        }
+        
+        #send-button:active {
+            transform: translateY(1px);
+        }
+        
+        #send-button:disabled {
+            background: color-mix(in srgb, var(--primary-color) 10%, transparent 90%);
+            color: color-mix(in srgb, var(--primary-color) 40%, transparent 60%);
+            cursor: not-allowed;
+            border-color: color-mix(in srgb, var(--primary-color) 40%, transparent 60%);
+        }
+        
+        .status {
+            text-align: center;
+            padding: 15px;
+            font-size: 13px;
+            color: var(--secondary-color);
+            background: var(--status-bg);
+            border-top: 1px solid var(--border-color);
+            font-family: 'Courier New', monospace;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            transition: all 0.3s ease;
+        }
+        
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .led {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: color-mix(in srgb, var(--primary-color) 40%, transparent 60%);
+            animation: pulse 2s infinite;
+        }
+        
+        .led.active {
+            background: var(--primary-color);
+            box-shadow: 0 0 10px var(--primary-color);
+        }
+        
+        .thinking {
+            color: var(--primary-color);
+            font-style: italic;
+        }
+        
+        .error {
+            color: var(--error-color);
+        }
+        
+        .success {
+            color: var(--success-color);
+        }
+        
+        .typing-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            margin-left: 10px;
+        }
+        
+        .typing-dot {
+            width: 6px;
+            height: 6px;
+            background: var(--primary-color);
+            border-radius: 50%;
+            animation: typing 1.4s infinite ease-in-out;
+        }
+        
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+        
+        code {
+            background: var(--code-bg);
+            padding: 3px 6px;
+            border-radius: 0;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            color: var(--text-color);
+            border: 1px solid var(--border-color);
+            transition: all 0.3s ease;
+        }
+        
+        pre {
+            background: var(--pre-bg);
+            color: var(--text-color);
+            padding: 15px;
+            border-radius: 0;
+            overflow-x: auto;
+            margin: 15px 0;
+            border-left: 3px solid var(--border-color);
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            line-height: 1.4;
+            position: relative;
+            transition: all 0.3s ease;
+        }
+        
+        pre::before {
+            content: "// CODE BLOCK";
+            position: absolute;
+            top: -10px;
+            left: 10px;
+            background: var(--bg-color);
+            color: var(--primary-color);
+            padding: 0 10px;
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        pre code {
+            background: none;
+            padding: 0;
+            border: none;
+            font-size: 12px;
+        }
+        
+        ul, ol {
+            padding-left: 20px;
+            margin: 10px 0;
+        }
+        
+        li {
+            margin-bottom: 8px;
+            line-height: 1.5;
+            position: relative;
+        }
+        
+        li::before {
+            content: "■";
+            position: absolute;
+            left: -15px;
+            color: var(--primary-color);
+            font-size: 10px;
+        }
+        
+        .footer {
+            background: var(--bg-color);
+            padding: 20px;
+            text-align: center;
+            border-top: 1px solid var(--border-color);
+            font-size: 12px;
+            color: var(--secondary-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            font-family: 'Courier New', monospace;
+            transition: all 0.3s ease;
+        }
+        
+        .copyright {
+            color: var(--primary-color);
+            font-weight: bold;
+        }
+        
+        .contact {
+            color: var(--primary-color);
+        }
+        
+        .brand {
+            font-size: 16px;
+            font-weight: bold;
+            color: var(--primary-color);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+        
+        .model-info {
+            background: var(--model-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 0;
+            padding: 10px 15px;
+            margin: 10px 0;
+            font-size: 12px;
+            color: var(--secondary-color);
+            font-family: 'Courier New', monospace;
+            transition: all 0.3s ease;
+        }
+        
+        @media (max-width: 768px) {
+            .container {
+                border-radius: 0;
+            }
+            
+            .header h1 {
+                font-size: 20px;
+            }
+            
+            .content {
+                max-width: 95%;
+                font-size: 13px;
+            }
+            
+            .footer {
+                flex-direction: column;
+                text-align: center;
+                gap: 10px;
+            }
+            
+            .controls {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            
+            .model-selector {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            
+            #send-button {
+                min-width: 80px;
+                padding: 0 20px;
+            }
+            
+            .theme-toggle {
+                position: relative;
+                right: auto;
+                top: auto;
+                transform: none;
+                margin-top: 10px;
+                align-self: flex-end;
+            }
+            
+            .voice-button {
+                padding: 8px 10px;
+                min-width: 50px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <button class="theme-toggle" onclick="toggleTheme()">🌙 MODE</button>
+            <h1 class="glow">SSNKCODE TERMINAL v2.0</h1>
+            <p>> SYSTEM READY // AI ASSISTANT ONLINE</p>
+            <div class="logo">[ ROOT ACCESS GRANTED ]</div>
+        </div>
+        
+        <div class="controls">
+            <div class="model-selector">
+                <label>> MODEL:</label>
+                <div class="model-input-group">
+                    <input type="text" id="model-input" placeholder="Ej: llama3.2, mistral, codellama:7b" value="codellama:7b">
+                    <button id="load-model-btn" onclick="loadModel()">LOAD</button>
+                    <div class="model-list">
+                        <button id="model-list-btn" onclick="toggleModelList()">MODELS ▼</button>
+                        <div class="dropdown-content" id="model-dropdown">
+                            <!-- Los modelos se cargarán aquí -->
+                        </div>
+                    </div>
+                </div>
+                <div class="model-status" id="model-status">
+                    ACTIVE: codellama:7b
+                </div>
+            </div>
+        </div>
+        
+        <div class="chat-container" id="chat-container">
+            <div class="message bot-message">
+                <div class="sender">SYSTEM@SSNKCODE:~$</div>
+                <div class="content">
+                    > SYSTEM INITIALIZED<br>
+                    > WELCOME TO SSNKCODE TERMINAL<br>
+                    > CURRENT MODEL: CODECODER:7B<br>
+                    > SERVER: LOCALHOST:11434<br><br>
+                    
+                    <div class="model-info">
+                        <strong>> SYSTEM INFO:</strong><br>
+                        • MODEL: CODECODER:7B<br>
+                        • PROVIDER: OLLAMA<br>
+                        • STATUS: ONLINE<br>
+                        • RAM: READY<br>
+                        • GPU: READY
+                    </div><br>
+                    
+                    > AVAILABLE COMMANDS:<br>
+                    • [HELP] - SHOW COMMANDS<br>
+                    • [MODEL] - CHANGE AI MODEL<br>
+                    • [CLEAR] - CLEAR TERMINAL<br>
+                    • [INFO] - SYSTEM STATUS<br>
+                    • [THEME] - TOGGLE DARK/LIGHT<br>
+                    • [VOICE] - TOGGLE VOICE INPUT<br><br>
+                    
+                    $ _
+                </div>
+            </div>
+        </div>
+        
+        <div class="status">
+            <div class="status-indicator">
+                <div class="led active"></div>
+                <span id="status-text">>> SYSTEM: ONLINE</span>
+                <span id="typing-indicator" class="typing-indicator" style="display: none;">
+                    <span class="typing-dot"></span>
+                    <span class="typing-dot"></span>
+                    <span class="typing-dot"></span>
+                </span>
+            </div>
+            <div id="connection-status">CONNECTED</div>
+        </div>
+        
+        <div class="input-area">
+            <div class="prompt">$</div>
+            <input type="text" id="message-input" placeholder="TYPE COMMAND OR QUESTION..." autocomplete="off">
+            <!-- BOTÓN DE VOZ AÑADIDO -->
+            <button id="voice-button" class="voice-button" onclick="toggleVoiceRecording()">🎤</button>
+            <button id="send-button" onclick="sendMessage()">EXECUTE</button>
+        </div>
+        
+        <div class="footer">
+            <div class="copyright">
+                © 2026 SSNKCODE - ALL RIGHTS RESERVED
+            </div>
+            <div class="contact">
+                >> SUPPORT: 3541 682310
+            </div>
+            <div class="brand">
+                SSNKCODE SOLUTIONS
+            </div>
+        </div>
+    </div>
+
+    <!-- ENLACE AL MÓDULO DE VOZ -->
+    <script src="../voice-module.js"></script>
+    
+    <script>
+        // Variables globales originales
+        const chatContainer = document.getElementById('chat-container');
+        const messageInput = document.getElementById('message-input');
+        const sendButton = document.getElementById('send-button');
+        const statusText = document.getElementById('status-text');
+        const typingIndicator = document.getElementById('typing-indicator');
+        const modelInput = document.getElementById('model-input');
+        const loadModelBtn = document.getElementById('load-model-btn');
+        const modelStatus = document.getElementById('model-status');
+        const modelDropdown = document.getElementById('model-dropdown');
+        const modelListBtn = document.getElementById('model-list-btn');
+        const connectionStatus = document.getElementById('connection-status');
+        const themeToggle = document.querySelector('.theme-toggle');
+        const voiceButton = document.getElementById('voice-button');
+        
+        let chatHistory = [];
+        let currentModel = 'codellama:7b';
+        let availableModels = [];
+        let isDarkMode = true;
+        
+        // Inicializar
+        document.addEventListener('DOMContentLoaded', () => {
+            messageInput.focus();
+            checkConnection();
+            loadAvailableModels();
+            loadThemePreference();
+            
+            // Inicializar módulo de voz
+            if (typeof window.voiceModule !== 'undefined') {
+                window.voiceModule.initialize({
+                    inputElement: messageInput,
+                    onTextReceived: (text) => {
+                        messageInput.value = text;
+                        // Auto-enviar si el texto termina con punto, signo de interrogación o exclamación
+                        if (/[.!?]$/.test(text.trim())) {
+                            setTimeout(() => {
+                                sendMessage();
+                            }, 500);
+                        }
+                    },
+                    onStatusChange: (isRecording, statusMessage) => {
+                        // Actualizar estado en la interfaz
+                        if (isRecording) {
+                            voiceButton.classList.add('recording');
+                            voiceButton.textContent = '⏹️';
+                            addSystemMessage('Voice recording active... Speak now');
+                        } else {
+                            voiceButton.classList.remove('recording');
+                            voiceButton.textContent = '🎤';
+                            if (statusMessage) {
+                                addSystemMessage(statusMessage);
+                            }
+                        }
+                    },
+                    onError: (error) => {
+                        addSystemMessage(`Voice error: ${error}`);
+                    }
+                });
+            }
+            
+            // Evento Enter para enviar
+            messageInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    sendMessage();
+                }
+            });
+            
+            // Evento Ctrl+Enter para nueva línea
+            messageInput.addEventListener('keydown', (e) => {
+                if (e.ctrlKey && e.key === 'Enter') {
+                    messageInput.value += '\n';
+                }
+            });
+            
+            // Comandos especiales
+            messageInput.addEventListener('keyup', (e) => {
+                const text = messageInput.value.toLowerCase();
+                if (text === 'clear' || text === 'cls') {
+                    clearChat();
+                    messageInput.value = '';
+                }
+                if (text === 'help') {
+                    showHelp();
+                    messageInput.value = '';
+                }
+                if (text === 'info' || text === 'status') {
+                    showSystemInfo();
+                    messageInput.value = '';
+                }
+                if (text === 'model' || text === 'models') {
+                    toggleModelList();
+                    messageInput.value = '';
+                }
+                if (text === 'theme' || text === 'toggle theme') {
+                    toggleTheme();
+                    messageInput.value = '';
+                }
+                if (text === 'voice' || text === 'toggle voice') {
+                    toggleVoiceRecording();
+                    messageInput.value = '';
+                }
+            });
+        });
+        
+        // Función para alternar grabación de voz
+        function toggleVoiceRecording() {
+            if (typeof window.voiceModule !== 'undefined') {
+                window.voiceModule.toggleRecording();
+            } else {
+                addSystemMessage('Voice module not loaded');
+            }
+        }
+        
+        // Resto del código original sigue igual...
+        // Cambiar tema
+        function toggleTheme() {
+            isDarkMode = !isDarkMode;
+            document.body.classList.toggle('light-mode', !isDarkMode);
+            themeToggle.textContent = isDarkMode ? '☀️ LIGHT' : '🌙 DARK';
+            saveThemePreference();
+            
+            // Actualizar el efecto glow solo en modo dark
+            const header = document.querySelector('.header h1');
+            if (isDarkMode) {
+                header.classList.add('glow');
+            } else {
+                header.classList.remove('glow');
+            }
+            
+            addSystemMessage(`Theme switched to ${isDarkMode ? 'DARK' : 'LIGHT'} mode`);
+        }
+        
+        // Cargar preferencia de tema
+        function loadThemePreference() {
+            const savedTheme = localStorage.getItem('ssnkcode-theme');
+            if (savedTheme === 'light') {
+                isDarkMode = false;
+                document.body.classList.add('light-mode');
+                themeToggle.textContent = '🌙 DARK';
+                document.querySelector('.header h1').classList.remove('glow');
+            }
+        }
+        
+        // Guardar preferencia de tema
+        function saveThemePreference() {
+            localStorage.setItem('ssnkcode-theme', isDarkMode ? 'dark' : 'light');
+        }
+        
+        // Cargar modelos disponibles
+        async function loadAvailableModels() {
+            try {
+                const response = await fetch('/api/models');
+                const data = await response.json();
+                
+                if (data.models && data.models.length > 0) {
+                    availableModels = data.models.map(m => m.name);
+                    updateModelDropdown();
+                    
+                    // Seleccionar el primer modelo por defecto si no hay codellama
+                    if (!availableModels.includes('codellama:7b') && availableModels.length > 0) {
+                        currentModel = availableModels[0];
+                        modelInput.value = currentModel;
+                        updateModelStatus();
+                    }
+                }
+            } catch (error) {
+                console.log('No se pudieron cargar los modelos:', error);
+            }
+        }
+        
+        // Actualizar dropdown de modelos
+        function updateModelDropdown() {
+            modelDropdown.innerHTML = '';
+            availableModels.forEach(model => {
+                const item = document.createElement('div');
+                item.className = `model-item ${model === currentModel ? 'active' : ''}`;
+                item.textContent = model;
+                item.onclick = () => {
+                    modelInput.value = model;
+                    currentModel = model;
+                    updateModelStatus();
+                    toggleModelList();
+                    addSystemMessage(`Model changed to: ${model}`);
+                };
+                modelDropdown.appendChild(item);
+            });
+        }
+        
+        // Mostrar/ocultar lista de modelos
+        function toggleModelList() {
+            modelDropdown.classList.toggle('show');
+            modelListBtn.textContent = modelDropdown.classList.contains('show') ? 'MODELS ▲' : 'MODELS ▼';
+        }
+        
+        // Cerrar lista de modelos al hacer clic fuera
+        document.addEventListener('click', (e) => {
+            if (!modelListBtn.contains(e.target) && !modelDropdown.contains(e.target)) {
+                modelDropdown.classList.remove('show');
+                modelListBtn.textContent = 'MODELS ▼';
+            }
+        });
+        
+        // Cargar modelo
+        async function loadModel() {
+            const modelName = modelInput.value.trim();
+            if (!modelName) return;
+            
+            loadModelBtn.disabled = true;
+            loadModelBtn.textContent = 'LOADING...';
+            
+            try {
+                // Verificar si el modelo existe
+                const modelsResponse = await fetch('/api/models');
+                const modelsData = await modelsResponse.json();
+                
+                const modelExists = modelsData.models?.some(m => m.name === modelName);
+                
+                if (!modelExists) {
+                    // Intentar descargar el modelo
+                    addSystemMessage(`Downloading model: ${modelName}...`);
+                    
+                    const pullResponse = await fetch('/api/pull-model', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ modelName })
+                    });
+                    
+                    const pullData = await pullResponse.json();
+                    
+                    if (!pullData.success) {
+                        throw new Error('Failed to download model');
+                    }
+                    
+                    addSystemMessage(`Model ${modelName} downloaded successfully!`);
+                }
+                
+                // Cambiar al modelo
+                currentModel = modelName;
+                updateModelStatus();
+                addSystemMessage(`Model switched to: ${modelName}`);
+                
+                // Actualizar lista de modelos
+                await loadAvailableModels();
+                
+            } catch (error) {
+                console.error('Error loading model:', error);
+                addSystemMessage(`Error: ${error.message}`);
+                statusText.textContent = '>> ERROR LOADING MODEL';
+                statusText.className = 'error';
+            } finally {
+                loadModelBtn.disabled = false;
+                loadModelBtn.textContent = 'LOAD';
+            }
+        }
+        
+        // Actualizar estado del modelo
+        function updateModelStatus() {
+            modelStatus.textContent = `ACTIVE: ${currentModel}`;
+            modelStatus.style.color = 'var(--primary-color)';
+        }
+        
+        // Verificar conexión
+        async function checkConnection() {
+            try {
+                const response = await fetch('/api/models');
+                if (response.ok) {
+                    connectionStatus.textContent = 'CONNECTED';
+                    connectionStatus.style.color = 'var(--primary-color)';
+                    statusText.textContent = '>> SYSTEM: ONLINE';
+                } else {
+                    throw new Error('Connection failed');
+                }
+            } catch (error) {
+                connectionStatus.textContent = 'DISCONNECTED';
+                connectionStatus.style.color = 'var(--error-color)';
+                statusText.textContent = '>> SYSTEM: OFFLINE';
+                statusText.className = 'error';
+                addSystemMessage('ERROR: Cannot connect to Ollama server');
+            }
+        }
+        
+        // Añadir mensaje del sistema
+        function addSystemMessage(text) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message bot-message';
+            
+            const senderDiv = document.createElement('div');
+            senderDiv.className = 'sender';
+            senderDiv.textContent = 'SYSTEM@SSNKCODE:~$';
+            
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'content';
+            contentDiv.innerHTML = `> ${formatText(text)}`;
+            
+            messageDiv.appendChild(senderDiv);
+            messageDiv.appendChild(contentDiv);
+            chatContainer.appendChild(messageDiv);
+            
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+        
+        // Formatear texto
+        function formatText(text) {
+            let formatted = text;
+            
+            // Código en bloques
+            const codeBlockRegex = /```(\w+)?\n([\s\S]*?)```/g;
+            formatted = formatted.replace(codeBlockRegex, (match, language, code) => {
+                const lang = language || 'text';
+                return `<pre><code class="language-${lang}">${escapeHtml(code.trim())}</code></pre>`;
+            });
+            
+            // Código en línea
+            formatted = formatted.replace(/`([^`]+)`/g, '<code>$1</code>');
+            
+            // URLs
+            formatted = formatted.replace(
+                /(https?:\/\/[^\s]+)/g, 
+                `<a href="$1" target="_blank" style="color: var(--primary-color);">$1</a>`
+            );
+            
+            // Saltos de línea
+            formatted = formatted.replace(/\n/g, '<br>');
+            
+            return formatted;
+        }
+        
+        // Escape HTML
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        // Añadir mensaje
+        function addMessage(sender, text, isUser = false) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${isUser ? 'user-message' : 'bot-message'}`;
+            
+            const senderDiv = document.createElement('div');
+            senderDiv.className = 'sender';
+            senderDiv.textContent = isUser ? 'USER@TERMINAL:~$' : `AI@${currentModel}:~$`;
+            
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'content';
+            contentDiv.innerHTML = isUser ? `$ ${formatText(text)}` : `> ${formatText(text)}`;
+            
+            messageDiv.appendChild(senderDiv);
+            messageDiv.appendChild(contentDiv);
+            chatContainer.appendChild(messageDiv);
+            
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+        
+        // Mostrar indicador de escritura
+        function showTypingIndicator() {
+            typingIndicator.style.display = 'inline-flex';
+            statusText.textContent = '>> PROCESSING...';
+        }
+        
+        // Ocultar indicador de escritura
+        function hideTypingIndicator() {
+            typingIndicator.style.display = 'none';
+        }
+        
+        // Enviar mensaje
+        async function sendMessage() {
+            const message = messageInput.value.trim();
+            if (!message) return;
+            
+            // Comandos especiales
+            if (message.toLowerCase() === 'clear' || message.toLowerCase() === 'cls') {
+                clearChat();
+                messageInput.value = '';
+                return;
+            }
+            
+            if (message.toLowerCase() === 'help') {
+                showHelp();
+                messageInput.value = '';
+                return;
+            }
+            
+            if (message.toLowerCase() === 'info' || message.toLowerCase() === 'status') {
+                showSystemInfo();
+                messageInput.value = '';
+                return;
+            }
+            
+            if (message.toLowerCase() === 'theme' || message.toLowerCase() === 'toggle theme') {
+                toggleTheme();
+                messageInput.value = '';
+                return;
+            }
+            
+            if (message.toLowerCase() === 'voice' || message.toLowerCase() === 'toggle voice') {
+                toggleVoiceRecording();
+                messageInput.value = '';
+                return;
+            }
+            
+            // Mensaje normal
+            addMessage('Tú', message, true);
+            messageInput.value = '';
+            
+            showTypingIndicator();
+            sendButton.disabled = true;
+            
+            try {
+                const response = await fetch('/api/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        message: message,
+                        history: chatHistory,
+                        model: currentModel
+                    })
+                });
+                
+                hideTypingIndicator();
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    addMessage(currentModel, data.response);
+                    
+                    chatHistory.push({
+                        user: message,
+                        assistant: data.response
+                    });
+                    
+                    if (chatHistory.length > 10) {
+                        chatHistory = chatHistory.slice(-10);
+                    }
+                    
+                    statusText.textContent = '>> READY';
+                    statusText.className = 'success';
+                } else {
+                    throw new Error(data.error);
+                }
+            } catch (error) {
+                hideTypingIndicator();
+                addSystemMessage(`ERROR: ${error.message}`);
+                statusText.textContent = '>> COMMAND FAILED';
+                statusText.className = 'error';
+            } finally {
+                sendButton.disabled = false;
+                messageInput.focus();
+            }
+        }
+        
+        // Limpiar chat
+        function clearChat() {
+            chatContainer.innerHTML = '';
+            chatHistory = [];
+            addSystemMessage('Terminal cleared. System ready.');
+        }
+        
+        // Mostrar ayuda
+        function showHelp() {
+            const helpMessage = `
+AVAILABLE COMMANDS:<br><br>
+• [help] - Show this help message<br>
+• [clear] or [cls] - Clear terminal<br>
+• [info] or [status] - Show system information<br>
+• [model] or [models] - Show available models<br>
+• [theme] or [toggle theme] - Switch between dark/light mode<br>
+• [voice] or [toggle voice] - Toggle voice recording<br>
+• [model name] - Change AI model (e.g., llama3.2)<br><br>
+FOR VOICE: Click the 🎤 button and speak<br><br>
+CURRENT THEME: ${isDarkMode ? 'DARK' : 'LIGHT'}<br>
+CURRENT MODEL: ${currentModel}
+            `;
+            addSystemMessage(helpMessage);
+        }
+        
+        // Mostrar información del sistema
+        function showSystemInfo() {
+            const info = `
+SYSTEM STATUS:<br><br>
+• TERMINAL: SSNKCODE v2.0<br>
+• THEME: ${isDarkMode ? 'DARK (Hacker)' : 'LIGHT (Clean)'}<br>
+• MODEL: ${currentModel}<br>
+• SERVER: localhost:11434<br>
+• STATUS: ONLINE<br>
+• MEMORY: ${chatHistory.length}/10 messages<br>
+• VOICE: ${typeof window.voiceModule !== 'undefined' && window.voiceModule.isRecording() ? 'ACTIVE' : 'READY'}<br>
+• TIME: ${new Date().toLocaleTimeString()}<br><br>
+>> SYSTEM OPERATIONAL
+            `;
+            addSystemMessage(info);
+        }
+    </script>
+</body>
+</html>
